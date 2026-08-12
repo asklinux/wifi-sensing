@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Human Sensing Rada
+Comment=Human sensing radar desktop GUI
+Exec=wifi-sensing
+Icon=wifi-sensing
+Terminal=false
+Categories=Utility;Science;
+StartupWMClass=Human Sensing Rada

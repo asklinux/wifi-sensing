@@ -1,0 +1,17 @@
+build/
+_CPack_Packages/
+*.deb
+
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CPackConfig.cmake
+CPackSourceConfig.cmake
+install_manifest.txt
+
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.exe

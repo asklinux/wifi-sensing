@@ -1,0 +1,196 @@
+Human Sensing Rada Hardware Notes
+=================================
+
+Tarikh semakan: 2026-06-26
+Sistem: Linux desktop
+
+1. Wi-Fi dalaman PC
+-------------------
+Interface:
+  wlp9s0
+
+Model / chipset:
+  Intel Wireless-AC 9260 160MHz 2x2
+
+Driver:
+  iwlwifi
+
+Firmware:
+  46.7e3e4b69.0 9260-th-b0-jf-b0
+
+Status:
+  Connected ke rimau_2n5g@unifi
+
+Support:
+  - Wi-Fi biasa: Ya
+  - RSSI scan: Ya
+  - Link quality: Ya
+  - CSI mentah: Tidak dengan driver stok iwlwifi
+
+Nota:
+  Sesuai untuk mode Real Wi-Fi RSSI dalam app.
+  Tidak sesuai untuk CSI penuh tanpa driver/firmware khas.
+
+
+2. USB Wi-Fi adapter
+--------------------
+USB device:
+  TP-Link Archer T2U PLUS
+
+USB ID:
+  2357:0120
+
+Chipset:
+  Realtek RTL8821AU
+
+Interface:
+  wlx98038e9dbc42
+
+Driver:
+  rtw88_8821au
+
+Status:
+  Disconnected, tetapi scan AP berjaya.
+
+Support:
+  - Wi-Fi biasa: Ya
+  - RSSI scan: Ya
+  - CSI mentah: Tidak / tiada CSI interface dikesan
+
+Nota:
+  Sesuai untuk mode Real Wi-Fi RSSI dalam app.
+  Tidak sesuai untuk mode CSI UDP kecuali ada collector CSI luar.
+
+
+3. Raspberry Pi 3B
+------------------
+Model:
+  Raspberry Pi 3 Model B biasa
+
+Wi-Fi chipset:
+  Broadcom BCM43438
+
+CSI status:
+  Tidak sesuai / tidak rasmi support untuk Nexmon CSI.
+
+Nota:
+  Raspberry Pi 3B biasa boleh digunakan untuk eksperimen Wi-Fi biasa atau traffic generator,
+  tetapi bukan pilihan praktikal untuk CSI extraction.
+
+
+4. Hardware yang lebih sesuai untuk CSI
+---------------------------------------
+Pilihan disyorkan:
+  - Intel AX200 + PicoScenes
+  - Intel AX210 + PicoScenes
+  - Intel Ultimate N WiFi Link 5300 + Linux 802.11n CSI Tool
+  - Qualcomm/Atheros QCA9300 / AR9300-based card
+  - Raspberry Pi 3B+ / 4B / 5 dengan Nexmon CSI
+
+Cadangan untuk setup ini:
+  Gunakan device CSI sebenar sebagai sensor, kemudian hantar amplitude CSI ke app desktop
+  melalui UDP port 5500.
+
+
+5. Mode app yang tersedia
+-------------------------
+RSSI:
+  Guna nmcli untuk scan AP dan perubahan RSSI.
+  Berfungsi dengan Intel AC 9260 dan TP-Link Archer T2U PLUS.
+  Marker biru dalam view ialah AP Wi-Fi dan akan papar nama SSID.
+  Jika SSID hidden/kosong, app papar label Hidden bersama hujung BSSID.
+  Kotak marker AP papar anggaran jarak AP dan signal percent.
+  Jarak AP ialah jarak marker visual daripada RSSI, bukan ukuran ranging sebenar.
+  Floor anchor:
+    - wifianaku = Tingkat atas
+    - rimau_2n@unifi = Tingkat bawah
+  App bandingkan signal dua anchor ini untuk anggar sama ada bacaan lebih cenderung
+  datang dari tingkat atas atau bawah. Jika signal hampir sama, status akan papar
+  campur/tidak jelas.
+  Nota: ini fallback manual RSSI sahaja, bukan kiraan radar sebenar.
+  Wall detection: anggaran kasar daripada signal attenuation.
+
+Wi-Fi Devices:
+  Guna Wi-Fi monitor mode dan tcpdump untuk dengar frame udara.
+  Tujuan: kesan device client selain AP, contohnya phone/laptop/IoT yang sedang transmit.
+  GUI papar marker ungu dengan MAC ringkas, frame type, RSSI dBm, dan anggaran jarak.
+  Syarat:
+    - Wi-Fi card/driver support monitor mode.
+    - tcpdump tersedia.
+    - Ada interface monitor aktif.
+  Semak support:
+    iw list | grep -A20 "Supported interface modes"
+  Setup contoh:
+    sudo iw dev <wifi-iface> interface add wifi-sensing-mon type monitor
+    sudo ip link set wifi-sensing-mon up
+  Nota:
+    App tidak auto ubah card ke monitor mode kerana operasi itu perlukan root dan boleh
+    memutuskan sambungan internet pada card yang sama.
+    Banyak phone guna random MAC; identiti device mungkin berubah.
+    Device yang tidak transmit/sleep mungkin tidak dikesan.
+    Jarak daripada RSSI ialah anggaran sahaja.
+
+CSI:
+  Menunggu datagram UDP teks/CSV yang mengandungi amplitude subcarrier CSI.
+  Perlu collector CSI luar daripada hardware CSI-capable.
+  Jika local Wi-Fi card tidak expose CSI, GUI akan keluar makluman kad tidak disokong.
+  Wall detection: anggaran daripada multipath/subcarrier variation.
+
+mmWave Radar:
+  Menunggu sample radar pernafasan dalam format teks/CSV.
+  Contoh input: displacement dada, phase radar, atau amplitude radar yang sudah diproses.
+  Untuk kiraan atas/bawah sebenar, hantar target radar dengan data tinggi/elevation:
+    x=0.35,y=2.20,z=2.60,conf=0.82
+    x=0.10,y=3.00,height=-2.40,conf=0.78
+    range=4.0,elevation=35,azimuth=10,conf=0.80
+  z/height positif besar = Tingkat atas.
+  z/height negatif besar = Tingkat bawah.
+  z hampir 0 = Paras sensor/tidak cukup beza tingkat.
+  App menganggar breathing BPM daripada gelombang ini.
+  App juga menerima heart rate jika datagram mengandungi hr=72, heart=72, heart_rate=72, atau heartrate=72.
+  Jika tiada stream UDP port 5600, GUI akan keluar makluman radar tidak disokong/dikesan.
+  Wall detection: anggaran daripada peak/reflector profile radar.
+  Test tanpa radar: python3 tools/radar_udp_test.py
+
+Local Wi-Fi breathing fallback:
+  Jika tiada radar UDP aktif, app sample /proc/net/wireless pada local Wi-Fi card.
+  Ini cuba mengesan pernafasan daripada perubahan RSSI kecil.
+  Status: eksperimen kasar sahaja; tidak setepat radar mmWave atau CSI sebenar.
+
+Simulation:
+  Simulator dalaman untuk test GUI dan 3D rendering.
+
+Sensor support check:
+  - RSSI disokong jika /proc/net/wireless ada interface Wi-Fi.
+  - CSI disokong jika ada driver CSI-capable lokal atau stream CSI UDP port 5500.
+  - mmWave Radar disokong jika ada stream radar UDP port 5600.
+
+
+6. Posture dan breathing
+------------------------
+Posture label:
+  - Standing
+  - Sitting
+  - Lying
+  - Sleeping
+  - Unknown
+
+Body shape label:
+  - Small
+  - Medium
+  - Medium-wide
+  - Large
+  - Standing-tall
+  - Standing-large
+  - Lying-narrow
+  - Lying-wide
+  - Unknown
+
+Distance:
+  Jarak dipaparkan dalam meter dari router/origin 3D.
+  Untuk RSSI/CSI tanpa calibration sebenar, jarak ialah anggaran visual berdasarkan signal/feature mapping.
+  Untuk mmWave radar sebenar, integrasi range profile boleh diganti dengan jarak sensor sebenar.
+
+Status:
+  Versi sekarang menggunakan heuristic awal daripada CSI/RSSI motion, radar breathing, dan signal spread.
+  Untuk keputusan duduk/berdiri/tidur serta shape badan yang reliable, perlu CSI/radar sebenar dan dataset latihan.
